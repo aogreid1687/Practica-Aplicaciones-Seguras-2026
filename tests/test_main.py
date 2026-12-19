@@ -29,3 +29,11 @@ def test_invalid_module_id():
 def test_offline_samples():
     assert len(huella_de_ficha_ficticia()) == 32
     assert 100000 <= codigo_de_demostracion() <= 999999
+
+
+def test_inicio_muestra_mensaje():
+    from fastapi.testclient import TestClient
+    from app.main import app as aplicacion
+    respuesta = TestClient(aplicacion).get("/")
+    assert respuesta.status_code == 200
+    assert "mensaje" in respuesta.json()

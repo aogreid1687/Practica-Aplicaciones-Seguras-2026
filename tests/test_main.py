@@ -37,3 +37,28 @@ def test_inicio_muestra_mensaje():
     respuesta = TestClient(aplicacion).get("/")
     assert respuesta.status_code == 200
     assert "mensaje" in respuesta.json()
+
+
+def test_health_y_cabeceras():
+    from fastapi.testclient import TestClient
+    from app.main import app as aplicacion
+    respuesta = TestClient(aplicacion).get("/health")
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"status": "ok"}
+    assert "content-security-policy" in respuesta.headers
+
+
+def test_login_fallido(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app as aplicacion
+    monkeypatch.delenv("APP_PASSWORD", raising=False)
+    respuesta = TestClient(aplicacion).post("/login", json={"usuario": "prueba", "clave": "incorrecta"})
+    assert respuesta.status_code == 401
+
+
+def test_login_correcto(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app as aplicacion
+    monkeypatch.setenv("APP_PASSWORD", "valor-de-prueba")
+    respuesta = TestClient(aplicacion).post("/login", json={"usuario": "prueba", "clave": "valor-de-prueba"})
+    assert respuesta.status_code == 200

@@ -87,3 +87,9 @@ jobs:
           image: ${{ env.IMAGE }}
           format: spdx-json
           artifact-name: sbom.spdx.json 
+      - name: Desplegar en Render
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          IMG_URL=$(jq -rn --arg u "$IMAGE" '$u|@uri')
+          curl -fsS -o /dev/null -X POST "${DEPLOY_HOOK}&imgURL=${IMG_URL}"

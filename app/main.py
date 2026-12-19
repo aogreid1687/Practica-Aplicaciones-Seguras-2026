@@ -50,3 +50,50 @@ def get_module(module_id: int):
 @app.get("/")
 def inicio():
     return {"mensaje": "Pipeline seguro - Modulo 5 - Anibal Gonzalez"}
+
+
+import logging
+import os
+import secrets
+
+from fastapi import Request
+from pydantic import BaseModel
+
+logging.basicConfig(level=logging.INFO,
+                    format="%(asctime)s %(levelname)s %(name)s %(message)s")
+log = logging.getLogger("seguridad")
+
+
+def _limpiar(texto: str) -> str:
+    return texto.replace("\r", "\\r").replace("\n", "\\n")
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}  # sin versiones, rutas ni datos internos
+
+
+@app.middleware("http")
+async def cabeceras_seguras(request: Request, call_next):
+    respuesta = await call_next(request)
+    respuesta.headers["Content-Security-Policy"] = "default-src 'self'"
+    respuesta.headers["X-Content-Type-Options"] = "nosniff"
+    respuesta.headers["X-Frame-Options"] = "DENY"
+    respuesta.headers["Strict-Transport-Security"] = "max-age=31536000"
+    return respuesta
+
+
+class Credenciales(BaseModel):
+    usuario: str
+    clave: str
+
+
+@app.post("/login")
+def login(datos: Credenciales, request: Request):
+    esperada = os.environ.get("APP_PASSWORD", "")
+    if not esperada or not secrets.compare_digest(datos.clave, esperada):
+        # Nunca se registra la clave: solo el usuario (con %r) y la ruta
+        log.warning("login_fallido usuario=%r ruta=%s",
+                    _limpiar(datos.usuario), _limpiar(request.url.path))
+        raise HTTPException(status_code=401, detail="Credenciales invalidas")
+    return {"status": "ok"}
